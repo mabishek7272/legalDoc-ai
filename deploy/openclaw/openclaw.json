@@ -9,6 +9,14 @@
   "session": {
     "dmScope": "per-channel-peer"
   },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "openrouter/anthropic/claude-sonnet-4.5",
+        "fallbacks": ["openrouter/anthropic/claude-haiku-5.5"]
+      }
+    }
+  },
   "channels": {
     "telegram": {
       "enabled": true,

@@ -55,6 +55,14 @@ def validate(config_path: Path) -> list[str]:
     if not (isinstance(allow_from, list) and len(allow_from) > 0 and all(allow_from)):
         errors.append("channels.telegram.allowFrom must be a non-empty JSON array of (placeholder) numeric IDs")
 
+    # agents.defaults.model must be pinned, not left to "openrouter/auto":
+    # confirmed empirically on 2026-12-20 that auto-routing produced a weak
+    # model that answered /start with a generic greeting instead of reading
+    # the legal-intelligence skill.
+    primary_model = _get_nested(data, ("agents", "defaults", "model", "primary"))
+    if not isinstance(primary_model, str) or primary_model == "" or "auto" in primary_model:
+        errors.append("agents.defaults.model.primary must be an explicit non-auto model (not 'openrouter/auto')")
+
     denied = set(_get_nested(data, ("tools", "deny")) or [])
     missing_denied = REQUIRED_DENIED_TOOL_GROUPS - denied
     if missing_denied:
