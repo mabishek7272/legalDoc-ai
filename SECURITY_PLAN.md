@@ -9,8 +9,8 @@
 
 | Threat | Impact | Primary Mitigation |
 | --- | --- | --- |
-| Unauthorized Telegram access | Exposure of client contracts / matters | `dmPolicy: "pairing"`, explicit numeric `allowFrom`, private-chat-only restriction, group chats disabled by default |
-| Prompt injection in uploaded documents | Exfiltration of secrets/other matters, unauthorized tool execution | Strict untrusted-data delimiters; **no shell/filesystem/network/exec tools** exposed during document analysis; OpenClaw hardened baseline (`exec.security: "deny"`, `tools.profile: "messaging"`, `agentToAgent.enabled: false`) |
+| Unauthorized Telegram access | Exposure of client contracts / matters | `dmPolicy: "allowlist"`, explicit numeric `allowFrom`, private-chat-only restriction, group chats disabled by default. **Correction (2026-12-20):** `dmPolicy: "pairing"` was tried first but confirmed empirically to ignore `allowFrom` entirely and require a separate pairing-code handshake instead -- switched to `"allowlist"`, the mode where `allowFrom` actually gates DM access |
+| Prompt injection in uploaded documents | Exfiltration of secrets/other matters, unauthorized tool execution | Strict untrusted-data delimiters; **no shell/filesystem/network/exec tools** exposed during document analysis; OpenClaw hardened baseline (`tools.deny` covering `group:runtime`/`group:fs`/etc., `tools.profile: "messaging"`, `agentToAgent.enabled: false`) |
 | Cloud exposure of client data via LLM calls | Breach of client confidentiality / legal privilege | **Decision (2026-12-20):** all matters, including `confidential`/`restricted`, route through OpenRouter — no `local_only`/Ollama carve-out. Residual risk is accepted by the client; mitigated by OpenRouter's no-retention data policy (verify current terms before go-live) and the classification tag being retained for audit/reporting even though it no longer gates routing |
 | Cross-matter data leakage | Attorney/client conflict & breach | Mandatory `user_id` + `matter_id` RBAC checks in FastAPI service layer AND mandatory `matter_id` payload filter in Qdrant |
 | Exposed databases / admin UIs | Direct data dump or ransomware | Docker internal network only; zero public port bindings for PostgreSQL, Redis, Qdrant, MinIO, FastAPI |
@@ -26,10 +26,10 @@ Aligned with OpenClaw's documented hardened baseline (`docs/gateway/security/har
 
 - `gateway.bind: "loopback"` (inside container/private network only) with strong random `OPENCLAW_GATEWAY_TOKEN` (`openssl rand -hex 32`).
 - `session.dmScope: "per-channel-peer"`.
-- `channels.telegram.dmPolicy: "pairing"` with explicit numeric `allowFrom` user IDs (no wildcards).
+- `channels.telegram.dmPolicy: "allowlist"` with explicit numeric `allowFrom` user IDs (no wildcards).
 - Reject group messages by default (`groupPolicy: "disabled"` or strict allowlist with `requireMention: true`).
 - `tools.profile: "messaging"` with `group:automation`, `group:runtime`, `group:fs`, `sessions_spawn`, `sessions_send` denied.
-- `tools.exec.security: "deny"`, `tools.elevated.enabled: false`, `tools.agentToAgent.enabled: false`.
+- `tools.elevated.enabled: false`, `tools.agentToAgent.enabled: false`.
 - Only explicitly registered legal-API MCP/HTTP tools allowed — scoped per requester numeric Telegram ID.
 
 ---

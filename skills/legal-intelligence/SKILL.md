@@ -25,7 +25,7 @@ checking):
 
 Every call takes the numeric Telegram user ID of the requester (from the
 incoming message's sender, not the bot's own ID) -- the gateway already
-restricts DMs to paired, allowlisted numeric IDs (`dmPolicy: "pairing"`,
+restricts DMs to allowlisted numeric IDs (`dmPolicy: "allowlist"`,
 `channels.telegram.allowFrom`), but these tools apply legal-api's own
 second-layer allowlist check (`User.is_allowed`) and record every action in
 `audit_events`.

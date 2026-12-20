@@ -9,14 +9,17 @@ from pathlib import Path
 # for gateway auth (not a bare gateway.token), a "messaging" tools profile
 # plus an explicit tools.deny list (there is no tools.exec.security key --
 # that was never a real OpenClaw setting), and channels.telegram.allowFrom
-# as a JSON array (dmPolicy: "pairing" + allowFrom pre-authorizes those
-# numeric IDs for DMs without a manual "openclaw pairing approve" step).
+# as a JSON array. dmPolicy has four modes (pairing/allowlist/open/disabled);
+# only "allowlist" makes allowFrom itself gate DM access -- "pairing" ignores
+# allowFrom and requires a separate pairing-code handshake instead, confirmed
+# empirically against a live deployment on 2026-12-20 (a user listed in
+# allowFrom under dmPolicy "pairing" was rejected as unauthorized).
 REQUIRED_HARDENED_SETTINGS = {
     ("gateway", "bind"): "loopback",
     ("gateway", "auth", "mode"): "token",
     ("session", "dmScope"): "per-channel-peer",
     ("channels", "telegram", "enabled"): True,
-    ("channels", "telegram", "dmPolicy"): "pairing",
+    ("channels", "telegram", "dmPolicy"): "allowlist",
     ("channels", "telegram", "groupPolicy"): "disabled",
     ("tools", "profile"): "messaging",
     ("tools", "elevated", "enabled"): False,
