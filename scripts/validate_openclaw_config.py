@@ -15,6 +15,7 @@ from pathlib import Path
 # empirically against a live deployment on 2026-12-20 (a user listed in
 # allowFrom under dmPolicy "pairing" was rejected as unauthorized).
 REQUIRED_HARDENED_SETTINGS = {
+    ("gateway", "mode"): "local",
     ("gateway", "bind"): "loopback",
     ("gateway", "auth", "mode"): "token",
     ("session", "dmScope"): "per-channel-peer",
