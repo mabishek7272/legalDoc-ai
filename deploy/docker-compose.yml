@@ -43,6 +43,12 @@ services:
         condition: service_healthy
     networks:
       - legal-internal
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   legal-worker:
     build:
@@ -65,7 +71,8 @@ services:
       - ./openclaw/config.yaml:/etc/openclaw/config.yaml:ro
       - ../skills:/etc/openclaw/skills:ro
     depends_on:
-      - legal-api
+      legal-api:
+        condition: service_healthy
     networks:
       - legal-internal
 
