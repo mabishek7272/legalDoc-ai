@@ -4,18 +4,18 @@ Each phase follows the workflow: **Inspect → Checklist → Implement → Real 
 
 ---
 
-## Phase 0 — Repository Audit & Architecture *(IN PROGRESS — awaiting review/approval)*
+## Phase 0 — Repository Audit & Architecture *(COMPLETE)*
 
 - [x] Inspect workspace files, scripts, templates, and `.docx` originals (SHA-256, placeholders, jurisdictions, tables, track changes)
 - [x] Inspect `openclaw-main.zip` (`v2026.12.15`) docs, `Dockerfile`, `docker-compose.yml`, Telegram & security specs
 - [x] Audit installed local tools & missing dependencies
 - [x] Create [REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md), [TEMPLATE_INVENTORY.md](TEMPLATE_INVENTORY.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY_PLAN.md](SECURITY_PLAN.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
-- [ ] **Approval gate:** Confirm decisions below before making infrastructure/Git changes:
-  1. Initialize Git repository & expand `.gitignore`?
-  2. Move `openclaw-main.zip` outside workspace (or ignore it) and deploy OpenClaw from pinned image/CLI?
-  3. Default AI provider + strict `local_only` policy for confidential matters?
-  4. Target VPS specs (CPU/RAM/GPU — note PaddleOCR & Ollama need significant RAM/CPU or GPU) and S3 provider (MinIO vs cloud S3/R2)?
-  5. Do you have Malaysian-drafted base templates to onboard in Phase 3 alongside the 12 reference templates?
+- [x] **Approval gate resolved (2026-12-20):**
+  1. Git initialized (`git init`, expanded `.gitignore`, commit `3f9e3a6`, tag `phase-0-baseline`).
+  2. `openclaw-main.zip` moved outside the repo to an external vendor directory; OpenClaw will run from its pinned Docker image/CLI, not built from the vendored zip.
+  3. Sole AI provider: **OpenRouter** (proxies Claude/GPT/Gemini/etc. via one HTTP adapter). No `local_only`/Ollama carve-out — all matters, including `confidential`/`restricted`, route through OpenRouter (see [SECURITY_PLAN.md](SECURITY_PLAN.md) §1 for the accepted residual risk).
+  4. VPS provided (IP/SSH access given) but currently uses password SSH auth — flagged as a Phase 6 pre-deployment blocker (rotate credentials, switch to key-only auth) rather than blocking Phase 1. CPU/RAM/GPU specs and S3 backend (self-hosted MinIO vs. managed) still to be confirmed before Phase 6 provisioning.
+  5. Malaysian-drafted base templates: not yet provided — revisit at start of Phase 3; the 12 existing templates stay `reference_only` until then.
 
 ---
 
@@ -26,7 +26,7 @@ Each phase follows the workflow: **Inspect → Checklist → Implement → Real 
 - [ ] Expand `.gitignore` and initialize Git checkpoint (`phase-0-baseline`).
 - [ ] Create repo layout: `services/api/` (FastAPI), `services/worker/`, `skills/legal-intelligence/`, `deploy/` (`docker-compose.yml`, Dockerfiles, `.env.example`).
 - [ ] Implement core DB schema v1 (Alembic migrations): `users`, `matters`, `matter_members`, `audit_events`, `llm_usage_logs`.
-- [ ] Implement central AI provider router v1 (Anthropic, OpenAI, Gemini, Ollama adapters; timeouts, retries, classification gate, usage tracking).
+- [ ] Implement central AI provider router v1 (`BaseLLMProvider` interface + OpenRouter adapter; task-based model map, timeouts, retries, usage tracking — no provider-selection gate since OpenRouter is the sole provider).
 - [ ] Configure OpenClaw hardened baseline + Telegram BotFather token (`dmPolicy: "pairing"`, numeric `allowFrom`, private chat only).
 - [ ] Wire commands `/start`, `/help`, `/status`, `/cancel` via workspace skill + authenticated internal API.
 - [ ] Verify end-to-end health checks, pairing flow, unauthorized-user rejection, and unit tests.

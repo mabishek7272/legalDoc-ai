@@ -42,8 +42,8 @@
                                         │ Outbound HTTPS (policy-gated)
                                         ▼
      ┌──────────────────────────────────────────────────────────┐
-     │ AI Providers (via Central Router)  │  MY Legal Sources   │
-     │ Claude | OpenAI | Gemini | Ollama  │  AGC, Gazette, etc. │
+     │ AI Provider (via Central Router)   │  MY Legal Sources   │
+     │ OpenRouter (Claude/GPT/Gemini/...) │  AGC, Gazette, etc. │
      └──────────────────────────────────────────────────────────┘
 ```
 
@@ -127,15 +127,16 @@ Every role treats uploaded document content as **untrusted data** (delimited, sa
 - **Anti-fabrication policy:** If a statute section, case citation, or current amendment status cannot be retrieved from a verified source record, the engine MUST label it **unverified** and refuse to fabricate a citation.
 
 ### 3.5 Multi-Model AI Provider Router
-- Unified Python interface (`BaseLLMProvider`) with adapters for:
-  - **Anthropic Claude** (`claude` adapter)
-  - **OpenAI** (`openai` adapter)
-  - **Google Gemini** (`gemini` adapter)
-  - **Ollama** (local/VPC-hosted private model adapter)
-- **Policy-enforced routing:**
-  - Data classification (`public | internal | confidential | restricted`) determines *allowed* providers. If a matter is marked `local_only` / `restricted`, cloud providers are **hard-blocked** (fail closed — never silently fall back to cloud).
-  - Task-based model map (e.g., `extract`, `classify`, `compare`, `draft`, `research_synthesize`, `compliance_check`) with benchmark-driven selection.
-  - Per-call timeout, exponential backoff retry, circuit breaker, structured JSON schema validation (Pydantic v2), and full token/cost/latency/provider usage logging (without logging raw secrets or restricted payloads).
+
+**Decision (2026-12-20):** single cloud gateway — **OpenRouter** — is the sole AI provider. No `local_only`/Ollama carve-out: all matters, including `confidential`/`restricted`, route through OpenRouter. This keeps the router to one HTTP adapter and removes the need to operate a local Ollama deployment, at the cost of client data always leaving the VPS for LLM calls (see [SECURITY_PLAN.md](SECURITY_PLAN.md) §1).
+
+- Unified Python interface (`BaseLLMProvider`) with a single concrete adapter:
+  - **OpenRouter** (`openrouter` adapter) — one HTTP client (`https://openrouter.ai/api/v1`) that itself proxies Claude, GPT, Gemini, and other models via a `model` string per call (e.g. `anthropic/claude-sonnet-5`, `openai/gpt-5`).
+  - The `BaseLLMProvider` interface is still defined generically (not OpenRouter-specific) so a future provider — e.g. a local Ollama adapter, if the client's policy changes — can be added without reworking callers.
+- **Routing:**
+  - Data classification (`public | internal | confidential | restricted`) is still recorded per matter and logged with every LLM call for audit purposes, but it no longer gates *which provider* is used — it is metadata, not a routing decision.
+  - Task-based model map (e.g., `extract`, `classify`, `compare`, `draft`, `research_synthesize`, `compliance_check`) selects which **model string** to pass to OpenRouter, with benchmark-driven selection (e.g., a cheaper/faster model for `extract`/`classify`, a stronger reasoning model for `draft`/`compare`/`research_synthesize`).
+  - Per-call timeout, exponential backoff retry, circuit breaker, structured JSON schema validation (Pydantic v2), and full token/cost/latency/model usage logging (without logging raw secrets, prompts, or restricted payloads).
 
 ---
 
@@ -168,5 +169,6 @@ Every role treats uploaded document content as **untrusted data** (delimited, sa
 1. **Docker Compose over Kubernetes** initially — simpler, lower operational overhead on a single VPS, easier backup/restore and auditing.
 2. **Modular roles over autonomous multi-agent swarms** — predictable latency, lower token cost, enforceable policy gates, testable JSON outputs.
 3. **OpenClaw handles Telegram edge; FastAPI owns state & security** — avoids duplicating Bot API logic while keeping legal records/RBAC/encryption firmly in PostgreSQL + S3.
-4. **Fail-closed AI privacy routing** — confidential matters configured for local-only NEVER silently spill to cloud LLM APIs.
+4. **Single-provider AI routing via OpenRouter** — client decision (2026-12-20): no `local_only` carve-out; all matters route through OpenRouter. `BaseLLMProvider` stays generic so a local adapter can be added later if policy changes.
 5. **Original templates are immutable** — all edits create new versions; `docx-originals/` is never overwritten by generation runs.
+6. **OpenClaw run from its pinned Docker image, not vendored** — the `openclaw-main.zip` source archive is kept outside this repo; the deployment pulls a pinned OpenClaw image/CLI release instead of building from the extracted source, keeping this repo's git history small and avoiding divergence from upstream.

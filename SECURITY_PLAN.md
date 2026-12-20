@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Unauthorized Telegram access | Exposure of client contracts / matters | `dmPolicy: "pairing"`, explicit numeric `allowFrom`, private-chat-only restriction, group chats disabled by default |
 | Prompt injection in uploaded documents | Exfiltration of secrets/other matters, unauthorized tool execution | Strict untrusted-data delimiters; **no shell/filesystem/network/exec tools** exposed during document analysis; OpenClaw hardened baseline (`exec.security: "deny"`, `tools.profile: "messaging"`, `agentToAgent.enabled: false`) |
-| Silent cloud leakage of confidential data | Breach of client confidentiality / legal privilege | Classification tag per matter (`public | internal | confidential | restricted`); AI router enforces allowlist and fails closed rather than falling back to cloud APIs |
+| Cloud exposure of client data via LLM calls | Breach of client confidentiality / legal privilege | **Decision (2026-12-20):** all matters, including `confidential`/`restricted`, route through OpenRouter — no `local_only`/Ollama carve-out. Residual risk is accepted by the client; mitigated by OpenRouter's no-retention data policy (verify current terms before go-live) and the classification tag being retained for audit/reporting even though it no longer gates routing |
 | Cross-matter data leakage | Attorney/client conflict & breach | Mandatory `user_id` + `matter_id` RBAC checks in FastAPI service layer AND mandatory `matter_id` payload filter in Qdrant |
 | Exposed databases / admin UIs | Direct data dump or ransomware | Docker internal network only; zero public port bindings for PostgreSQL, Redis, Qdrant, MinIO, FastAPI |
 | Malicious file uploads (zip bombs, macro docs, spoofed MIME) | RCE, DoS, parser exploits | Extension allowlist (`.pdf`, `.docx`, `.txt`, `.png`, `.jpg`), magic-byte verification, max file size & page/XML expansion limits, LibreOffice run unprivileged with `--norestore` and no network |
@@ -60,7 +60,7 @@ Aligned with OpenClaw's documented hardened baseline (`docs/gateway/security/har
   - Configurable retention policy per matter (e.g., 30/90/365 days or manual legal hold).
   - Cryptographic/hard deletion across PostgreSQL, Qdrant vectors, S3 versions, and cached artifacts on approved purge request (with deletion recorded in audit log).
 - **Secrets Management:**
-  - Never print/log `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, DB/Redis/S3 credentials.
+  - Never print/log `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, DB/Redis/S3 credentials, or VPS SSH credentials.
   - Add `.env*` (except `.env.example`), `*.pem`, `*.key`, `generated/`, `uploads/`, `backups/` to `.gitignore`.
   - Run `gitleaks` or `detect-secrets` in CI/pre-commit.
 
@@ -68,7 +68,8 @@ Aligned with OpenClaw's documented hardened baseline (`docs/gateway/security/har
 
 ## 4. Network & VPS Hardening (Phase 6)
 
-- UFW / cloud firewall: allow only SSH (key-only, non-root, fail2ban) and outbound HTTPS (plus HTTPS `443` *only* if Telegram Mini App or webhook is intentionally enabled).
+- **Open finding (2026-12-20):** the target VPS was provisioned with password-based SSH auth for `ubuntu` on a non-default port. Password auth must be disabled in favor of key-only SSH (`PasswordAuthentication no`), the current password rotated, and `fail2ban` installed **before** any client data touches the box. Track as a pre-deployment blocker in Phase 6.
+- UFW / cloud firewall: allow only SSH (key-only, non-root, fail2ban) and outbound HTTPS (plus HTTPS `443` *only* if Telegram Mini App or webhook is intentionally enabled). UFW is already enabled on the target host; verify its rule set matches this policy before deployment.
 - **No public ports** for `5432` (Postgres), `6379` (Redis), `6333/6334` (Qdrant), `9000/9001` (MinIO), `8000` (FastAPI), or `18789` (OpenClaw Gateway).
 - Run all containers as non-root users with `read_only: true` root filesystems where possible, explicit writable `/tmp` mounts, `cap_drop: ["ALL"]`, and memory/CPU limits.
 - Automated encrypted off-site backups (PostgreSQL `pg_dump`, Qdrant snapshots, S3 bucket sync) with tested restore drills.
