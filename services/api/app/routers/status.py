@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from app.auth import get_telegram_user_id, verify_service_token
+from app.auth import require_allowed_user, verify_service_token
+from app.models import User
 
 router = APIRouter(
     prefix="/v1",
@@ -10,7 +11,7 @@ router = APIRouter(
 
 
 @router.get("/status")
-def status(telegram_user_id: int = Depends(get_telegram_user_id)) -> dict:
+def status(user: User = Depends(require_allowed_user)) -> dict:
     # Phase 1 stub: no background jobs exist yet (Phase 2 introduces the worker
     # job queue). This proves the auth path end-to-end for the Telegram /status
     # command without inventing job data.
@@ -18,5 +19,5 @@ def status(telegram_user_id: int = Depends(get_telegram_user_id)) -> dict:
 
 
 @router.post("/cancel")
-def cancel(telegram_user_id: int = Depends(get_telegram_user_id)) -> dict:
+def cancel(user: User = Depends(require_allowed_user)) -> dict:
     return {"cancelled": False, "reason": "no_active_job"}
