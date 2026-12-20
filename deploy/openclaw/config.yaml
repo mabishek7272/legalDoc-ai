@@ -1,0 +1,31 @@
+gateway:
+  bind: "loopback"
+  token: "${OPENCLAW_GATEWAY_TOKEN}"
+
+session:
+  dmScope: "per-channel-peer"
+
+channels:
+  telegram:
+    botToken: "${TELEGRAM_BOT_TOKEN}"
+    dmPolicy: "pairing"
+    groupPolicy: "disabled"
+    allowFrom: "${TELEGRAM_ALLOWED_USER_IDS}"
+
+tools:
+  profile: "messaging"
+  exec:
+    security: "deny"
+  elevated:
+    enabled: false
+  agentToAgent:
+    enabled: false
+  denied:
+    - "group:automation"
+    - "group:runtime"
+    - "group:fs"
+    - "sessions_spawn"
+    - "sessions_send"
+
+skills:
+  - path: "skills/legal-intelligence/SKILL.md"
