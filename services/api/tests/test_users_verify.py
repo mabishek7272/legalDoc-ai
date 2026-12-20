@@ -67,7 +67,10 @@ def test_verify_denied_user(monkeypatch):
     response = client.post("/v1/users/verify", json={"telegram_user_id": 222}, headers=AUTH_HEADERS)
 
     assert response.status_code == 200
-    assert response.json()["allowed"] is False
+    body = response.json()
+    assert body["allowed"] is False
+    assert body.get("role") is None
+    assert body.get("display_name") is None
 
 
 def test_verify_unknown_user(monkeypatch):
