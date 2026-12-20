@@ -1,23 +1,33 @@
+import json
 from pathlib import Path
 
-import yaml
-
-# These checks encode the OpenClaw hardened-baseline settings required by
-# this project's deployment plan (Task 11 / deploy/openclaw/config.yaml):
-# loopback-only gateway bind, per-channel-peer session isolation, paired
-# allowlisted Telegram DMs with groups disabled, and a messaging-only tool
-# profile with exec/elevated/agent-to-agent access denied. Update this list
-# if the upstream OpenClaw hardened-baseline recommendation changes.
+# These checks encode the real OpenClaw config schema (confirmed against
+# OpenClaw's own docs -- docs/gateway/configuration-reference.md,
+# docs/channels/telegram/access-control.md -- not an assumed one): the
+# config lives in ~/.openclaw/openclaw.json (JSON5; we author our template
+# as plain JSON, which is also valid JSON5), with gateway.auth.{mode,token}
+# for gateway auth (not a bare gateway.token), a "messaging" tools profile
+# plus an explicit tools.deny list (there is no tools.exec.security key --
+# that was never a real OpenClaw setting), and channels.telegram.allowFrom
+# as a JSON array (dmPolicy: "pairing" + allowFrom pre-authorizes those
+# numeric IDs for DMs without a manual "openclaw pairing approve" step).
 REQUIRED_HARDENED_SETTINGS = {
     ("gateway", "bind"): "loopback",
+    ("gateway", "auth", "mode"): "token",
     ("session", "dmScope"): "per-channel-peer",
+    ("channels", "telegram", "enabled"): True,
     ("channels", "telegram", "dmPolicy"): "pairing",
     ("channels", "telegram", "groupPolicy"): "disabled",
     ("tools", "profile"): "messaging",
-    ("tools", "exec", "security"): "deny",
     ("tools", "elevated", "enabled"): False,
     ("tools", "agentToAgent", "enabled"): False,
+    ("mcp", "servers", "legal_api", "transport"): "streamable-http",
 }
+
+# tools.deny is defense in depth on top of the "messaging" profile (which
+# already excludes these groups): confirm they're still explicitly denied
+# in case the profile's defaults ever change upstream.
+REQUIRED_DENIED_TOOL_GROUPS = {"group:runtime", "group:fs"}
 
 
 def _get_nested(data: dict, path: tuple[str, ...]):
@@ -30,7 +40,7 @@ def _get_nested(data: dict, path: tuple[str, ...]):
 
 
 def validate(config_path: Path) -> list[str]:
-    data = yaml.safe_load(config_path.read_text())
+    data = json.loads(config_path.read_text())
     errors = []
 
     for path, expected in REQUIRED_HARDENED_SETTINGS.items():
@@ -39,11 +49,13 @@ def validate(config_path: Path) -> list[str]:
             errors.append(f"{'.'.join(path)} expected {expected!r}, got {actual!r}")
 
     allow_from = _get_nested(data, ("channels", "telegram", "allowFrom"))
-    allow_from_is_valid = (isinstance(allow_from, list) and len(allow_from) > 0) or (
-        isinstance(allow_from, str) and allow_from.strip() != ""
-    )
-    if not allow_from_is_valid:
-        errors.append("channels.telegram.allowFrom must be a non-empty list or non-empty env placeholder string")
+    if not (isinstance(allow_from, list) and len(allow_from) > 0 and all(allow_from)):
+        errors.append("channels.telegram.allowFrom must be a non-empty JSON array of (placeholder) numeric IDs")
+
+    denied = set(_get_nested(data, ("tools", "deny")) or [])
+    missing_denied = REQUIRED_DENIED_TOOL_GROUPS - denied
+    if missing_denied:
+        errors.append(f"tools.deny is missing required entries: {sorted(missing_denied)}")
 
     return errors
 
@@ -51,10 +63,10 @@ def validate(config_path: Path) -> list[str]:
 if __name__ == "__main__":
     import sys
 
-    config = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("deploy/openclaw/config.yaml")
+    config = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("deploy/openclaw/openclaw.json")
     found_errors = validate(config)
     if found_errors:
         for e in found_errors:
             print(f"FAIL: {e}")
         sys.exit(1)
-    print("OpenClaw config passes hardened-baseline checks")
+    print("OpenClaw config passes real-schema hardened-baseline checks")

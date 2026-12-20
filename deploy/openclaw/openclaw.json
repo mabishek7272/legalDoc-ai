@@ -1,0 +1,42 @@
+{
+  "gateway": {
+    "bind": "loopback",
+    "auth": {
+      "mode": "token",
+      "token": "${OPENCLAW_GATEWAY_TOKEN}"
+    }
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "botToken": "${TELEGRAM_BOT_TOKEN}",
+      "dmPolicy": "pairing",
+      "allowFrom": ["${TELEGRAM_ALLOWED_USER_IDS}"],
+      "groupPolicy": "disabled"
+    }
+  },
+  "tools": {
+    "profile": "messaging",
+    "deny": [
+      "group:automation",
+      "group:runtime",
+      "group:fs",
+      "sessions_spawn",
+      "sessions_send"
+    ],
+    "elevated": { "enabled": false },
+    "agentToAgent": { "enabled": false }
+  },
+  "mcp": {
+    "servers": {
+      "legal_api": {
+        "url": "http://legal-api:8000/mcp/mcp",
+        "transport": "streamable-http",
+        "headers": { "Authorization": "Bearer ${SERVICE_TOKEN}" }
+      }
+    }
+  }
+}

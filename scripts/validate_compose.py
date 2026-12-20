@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-REQUIRED_SERVICES = {"legal-api", "legal-worker", "postgres", "redis", "openclaw"}
+REQUIRED_SERVICES = {"legal-api", "legal-worker", "postgres", "redis", "openclaw-gateway"}
 FORBIDDEN_PUBLIC_PORTS = {"5432", "6379", "8000"}
 
 

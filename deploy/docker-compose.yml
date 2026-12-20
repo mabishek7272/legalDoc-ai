@@ -62,17 +62,44 @@ services:
     networks:
       - legal-internal
 
-  openclaw:
+  openclaw-gateway:
     image: openclaw/openclaw:v2026.12.15
     restart: unless-stopped
     env_file:
       - .env
     volumes:
-      - ./openclaw/config.yaml:/etc/openclaw/config.yaml:ro
-      - ../skills:/etc/openclaw/skills:ro
+      - ./openclaw-data/config:/home/node/.openclaw
+      - ./openclaw-data/workspace:/home/node/.openclaw/workspace
+      - ./openclaw-data/auth-secrets:/home/node/.config/openclaw
+      - ../skills:/home/node/.openclaw/workspace/skills:ro
     depends_on:
       legal-api:
         condition: service_healthy
+    networks:
+      - legal-internal
+    healthcheck:
+      # /healthz is unauthenticated by design (see docs/gateway/authentication.md);
+      # reachable only inside this network since gateway.bind is "loopback"
+      # and no ports are published to the host.
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:18789/healthz', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # One-off CLI container sharing openclaw-gateway's config/workspace mounts,
+  # for onboarding and channel/pairing commands (docker compose run --rm
+  # openclaw-cli <command>). Not part of the default running set.
+  openclaw-cli:
+    image: openclaw/openclaw:v2026.12.15
+    profiles: ["cli"]
+    env_file:
+      - .env
+    volumes:
+      - ./openclaw-data/config:/home/node/.openclaw
+      - ./openclaw-data/workspace:/home/node/.openclaw/workspace
+      - ./openclaw-data/auth-secrets:/home/node/.config/openclaw
+      - ../skills:/home/node/.openclaw/workspace/skills:ro
     networks:
       - legal-internal
 

@@ -7,7 +7,7 @@ REQUIRED_SERVICES_STUB = {
     "legal-worker": {},
     "postgres": {},
     "redis": {},
-    "openclaw": {},
+    "openclaw-gateway": {},
 }
 
 

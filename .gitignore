@@ -230,6 +230,7 @@ generated/
 uploads/
 backups/
 deploy/.env
+deploy/openclaw-data/
 *.pem
 *.key
 *.crt
