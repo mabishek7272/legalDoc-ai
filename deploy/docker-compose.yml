@@ -43,13 +43,19 @@ services:
     networks:
       - legal-internal
 
+  # BLOCKED (2026-12-20): minio/minio is no longer freely pullable --
+  # docker.io/minio/minio and quay.io/minio/minio both return 401
+  # Unauthorized for anonymous pulls (confirmed from two different
+  # networks), and MinIO's own binary download endpoint (dl.min.io)
+  # returns 410 Gone. This is a registry/distribution-policy change on
+  # MinIO's side, not a config error here. It worked locally earlier in
+  # this session only because the image was already cached from before
+  # the policy took effect / was still reachable transiently -- do not
+  # trust that as proof it still works. Needs a storage-backend decision
+  # (MinIO with a registered account, a self-hosted alternative, or a
+  # managed S3-compatible service) before Phase 2b actually needs storage.
+  # Left defined but excluded from `docker compose up` for now.
   minio:
-    # Could not resolve a specific RELEASE.* tag as pullable at the time of
-    # writing (the string `minio --version` reports isn't itself a valid
-    # Docker Hub tag); using latest and verified against it directly
-    # (curl http://localhost:9000/minio/health/live -> 200 inside the
-    # container). Pin to a specific digest/tag once one is confirmed to
-    # exist on the registry.
     image: minio/minio:latest
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
@@ -100,7 +106,7 @@ services:
       - legal-internal
 
   openclaw-gateway:
-    image: openclaw/openclaw:v2026.12.15
+    image: ghcr.io/openclaw/openclaw:latest
     restart: unless-stopped
     env_file:
       - .env
@@ -128,7 +134,7 @@ services:
   # for onboarding and channel/pairing commands (docker compose run --rm
   # openclaw-cli <command>). Not part of the default running set.
   openclaw-cli:
-    image: openclaw/openclaw:v2026.12.15
+    image: ghcr.io/openclaw/openclaw:latest
     profiles: ["cli"]
     env_file:
       - .env
