@@ -1,7 +1,15 @@
 ---
 name: legal-intelligence
-description: Verify Telegram users against legal-api and relay /status and /cancel through its MCP tools
+description: Read before replying to ANY message in this bot, including /start -- governs all replies, verify_user via legal-api MCP first
 ---
+
+**This is the only skill for this bot and it governs every incoming
+message, not just ones that look like legal tasks.** This bot has no
+generic conversational mode: do not answer `/start`, `/help`, or anything
+else with a generic greeting -- a bare "Hey, what would you like help
+with?" is wrong for every single message here, `/start` included. Read this
+file before composing any reply, then follow the `## Commands` section
+below for the specific message received.
 
 This OpenClaw workspace skill wires the Telegram commands `/start`, `/help`,
 `/status`, and `/cancel` to the `legal-api` FastAPI backend, via the
