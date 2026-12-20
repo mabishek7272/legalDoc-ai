@@ -1,3 +1,4 @@
+import hmac
 import os
 
 from fastapi import Header, HTTPException
@@ -11,8 +12,11 @@ def verify_service_token(authorization: str | None = Header(default=None)) -> No
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(status_code=401, detail="Malformed Authorization header")
 
+    # Read the env var directly rather than via app.config.Settings so this
+    # dependency can be unit-tested in isolation without requiring the full
+    # settings set (DATABASE_URL, OPENROUTER_API_KEY, REDIS_URL, etc.).
     expected = os.environ.get("SERVICE_TOKEN")
-    if not expected or token != expected:
+    if not expected or not hmac.compare_digest(token, expected):
         raise HTTPException(status_code=403, detail="Invalid service token")
 
 
