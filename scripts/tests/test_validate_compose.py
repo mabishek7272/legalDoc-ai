@@ -8,6 +8,8 @@ REQUIRED_SERVICES_STUB = {
     "postgres": {},
     "redis": {},
     "openclaw-gateway": {},
+    "qdrant": {},
+    "minio": {},
 }
 
 

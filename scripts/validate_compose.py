@@ -2,8 +2,8 @@ from pathlib import Path
 
 import yaml
 
-REQUIRED_SERVICES = {"legal-api", "legal-worker", "postgres", "redis", "openclaw-gateway"}
-FORBIDDEN_PUBLIC_PORTS = {"5432", "6379", "8000"}
+REQUIRED_SERVICES = {"legal-api", "legal-worker", "postgres", "redis", "openclaw-gateway", "qdrant", "minio"}
+FORBIDDEN_PUBLIC_PORTS = {"5432", "6379", "8000", "6333", "6334", "9000", "9001"}
 
 
 def _validate_data(data: dict) -> list[str]:

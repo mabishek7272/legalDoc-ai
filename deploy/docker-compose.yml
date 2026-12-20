@@ -30,6 +30,43 @@ services:
       timeout: 5s
       retries: 10
 
+  # No healthcheck: the official image is a minimal Debian base with just
+  # the qdrant binary -- no curl/wget, and its shell (dash) doesn't support
+  # bash's /dev/tcp redirection either (verified: both fail). Nothing
+  # depends_on qdrant yet (Phase 2b's ingestion pipeline isn't built), so
+  # this is deferred rather than shipping a healthcheck that always fails.
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    restart: unless-stopped
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks:
+      - legal-internal
+
+  minio:
+    # Could not resolve a specific RELEASE.* tag as pullable at the time of
+    # writing (the string `minio --version` reports isn't itself a valid
+    # Docker Hub tag); using latest and verified against it directly
+    # (curl http://localhost:9000/minio/health/live -> 200 inside the
+    # container). Pin to a specific digest/tag once one is confirmed to
+    # exist on the registry.
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/data
+    networks:
+      - legal-internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   legal-api:
     build:
       context: ../services/api
@@ -110,3 +147,5 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  qdrant_storage:
+  minio_data:
