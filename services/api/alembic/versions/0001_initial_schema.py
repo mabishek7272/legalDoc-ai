@@ -22,7 +22,7 @@ def upgrade() -> None:
         sa.Column("display_name", sa.String(255), nullable=False),
         sa.Column("role", sa.String(32), nullable=False, server_default="readonly"),
         sa.Column("is_allowed", sa.Boolean(), nullable=False, server_default=sa.false()),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
 
     op.create_table(
@@ -32,7 +32,7 @@ def upgrade() -> None:
         sa.Column("classification", sa.String(32), nullable=False, server_default="internal"),
         sa.Column("status", sa.String(32), nullable=False, server_default="open"),
         sa.Column("created_by", sa.Uuid(), sa.ForeignKey("users.id"), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
 
     op.create_table(
@@ -41,7 +41,7 @@ def upgrade() -> None:
         sa.Column("matter_id", sa.Uuid(), sa.ForeignKey("matters.id"), nullable=False),
         sa.Column("user_id", sa.Uuid(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("role", sa.String(32), nullable=False, server_default="readonly"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint("matter_id", "user_id", name="uq_matter_members_matter_user"),
     )
 
