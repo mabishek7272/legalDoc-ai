@@ -13,8 +13,8 @@
   "agents": {
     "defaults": {
       "model": {
-        "primary": "openrouter/anthropic/claude-sonnet-4.5",
-        "fallbacks": ["openrouter/anthropic/claude-haiku-5.5"]
+        "primary": "openrouter/~deepseek/deepseek-flash-latest",
+        "fallbacks": ["openrouter/z-ai/glm-4.6"]
       }
     }
   },
