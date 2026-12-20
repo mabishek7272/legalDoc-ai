@@ -64,6 +64,26 @@ def validate(config_path: Path) -> list[str]:
     if not isinstance(primary_model, str) or primary_model == "" or "auto" in primary_model:
         errors.append("agents.defaults.model.primary must be an explicit non-auto model (not 'openrouter/auto')")
 
+    # A pinned model alone does not make the agent call verify_user: confirmed
+    # empirically on 2026-12-20 that even with a real model pinned and the MCP
+    # tools available in its tool list, the model answered a bare /start with
+    # a generic greeting and no tool calls at all (verified via `openclaw
+    # sessions tail`, which showed zero tool.call entries for that turn).
+    # OpenClaw's skill mechanism only puts a skill's name+description in the
+    # system prompt by default; the model must itself decide to call
+    # skills_search/skills_read to see the full SKILL.md body, and per
+    # OpenClaw's own docs "simple conversation needs no search" -- so a
+    # one-line skill description cannot reliably force tool use. The fix that
+    # actually works is channels.telegram.direct["*"].systemPrompt, a
+    # per-DM system-prompt override applied unconditionally for every
+    # session, independent of any skill-search judgment call.
+    direct_wildcard_prompt = _get_nested(data, ("channels", "telegram", "direct", "*", "systemPrompt"))
+    if not isinstance(direct_wildcard_prompt, str) or "verify_user" not in direct_wildcard_prompt:
+        errors.append(
+            'channels.telegram.direct["*"].systemPrompt must be set and must mention verify_user '
+            "(forces the agent to check authorization on every DM turn, since skill-search is not reliable for this)"
+        )
+
     denied = set(_get_nested(data, ("tools", "deny")) or [])
     missing_denied = REQUIRED_DENIED_TOOL_GROUPS - denied
     if missing_denied:

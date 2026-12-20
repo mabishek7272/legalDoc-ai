@@ -31,6 +31,7 @@ Aligned with OpenClaw's documented hardened baseline (`docs/gateway/security/har
 - `tools.profile: "messaging"` with `group:automation`, `group:runtime`, `group:fs`, `sessions_spawn`, `sessions_send` denied.
 - `tools.elevated.enabled: false`, `tools.agentToAgent.enabled: false`.
 - Only explicitly registered legal-API MCP/HTTP tools allowed — scoped per requester numeric Telegram ID.
+- `channels.telegram.direct["*"].systemPrompt` forces every DM turn to call `verify_user` before replying. **Added (2026-12-20):** a pinned model and an available `verify_user` tool were not sufficient on their own -- confirmed empirically that the agent could answer `/start` with a generic greeting and zero tool calls, because OpenClaw's skill mechanism only gates full skill instructions behind a model-judgment `skills_search` call ("simple conversation needs no search" per OpenClaw's own docs), which is not reliable enough for an authorization-critical check. The per-DM `systemPrompt` override is applied unconditionally every turn, independent of that judgment call.
 
 ---
 
