@@ -17,7 +17,16 @@ from app.models import User
 # Raw HTTP instructions in a skill prompt have no tool to execute them with
 # under OpenClaw's "messaging" tool profile (no generic HTTP-fetch tool) --
 # MCP is the real mechanism for a skill to call this backend.
-mcp = FastMCP("legal-api")
+# stateless_http=True: our three tools (verify_user, get_status, cancel_job)
+# are one-shot operations with no need for a persistent MCP session. Without
+# this, every client session shares one anyio task group (started once from
+# FastAPI's lifespan, since app.mount() doesn't forward lifespan events to a
+# mounted sub-app); confirmed live on 2026-12-20 that an ordinary client
+# session teardown (DELETE /mcp/mcp) raised a ClosedResourceError that
+# propagated through that shared task group and killed it for every other
+# session too, after which every request failed with "Task group is not
+# initialized." Stateless mode avoids the shared per-session task entirely.
+mcp = FastMCP("legal-api", stateless_http=True)
 
 
 def _lookup_user(db: Session, telegram_user_id: int) -> User | None:
