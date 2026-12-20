@@ -21,6 +21,15 @@ Before handling **any** command other than `/start`/`/help`, call
 `allowed` field is `false`, reply with a polite rejection and stop — do not
 proceed to any other endpoint.
 
+**Fail closed, always.** If the verify call fails for any reason — timeout,
+non-200 response, connection error, or a response that doesn't parse as the
+expected JSON shape — treat that exactly the same as `allowed: false`: reply
+with a polite rejection (or a generic "try again later" error) and stop. Do
+not proceed to `/v1/status`, `/v1/cancel`, or any other endpoint just because
+the verify call errored instead of cleanly returning `allowed: false`. This
+rule is blanket: it covers `/status`, `/cancel`, and every command added in
+later phases, not just the two listed below.
+
 ## Commands
 
 ### `/start`

@@ -2,6 +2,12 @@ from pathlib import Path
 
 import yaml
 
+# These checks encode the OpenClaw hardened-baseline settings required by
+# this project's deployment plan (Task 11 / deploy/openclaw/config.yaml):
+# loopback-only gateway bind, per-channel-peer session isolation, paired
+# allowlisted Telegram DMs with groups disabled, and a messaging-only tool
+# profile with exec/elevated/agent-to-agent access denied. Update this list
+# if the upstream OpenClaw hardened-baseline recommendation changes.
 REQUIRED_HARDENED_SETTINGS = {
     ("gateway", "bind"): "loopback",
     ("session", "dmScope"): "per-channel-peer",
